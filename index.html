@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Solar System AR Tour</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+  <script src="app.js"></script>
+</head>
+<body>
+  <!-- start screen: a tap is needed before the camera and the audio can start -->
+  <div id="start" class="screen">
+    <div class="start-card">
+      <div class="badge">WebAR</div>
+      <h1>Solar System<br>AR Tour</h1>
+      <p>Visit three stops: <b>the Sun</b>, <b>the Earth</b> and <b>Mars</b>.<br>
+        Point your camera at each of the three tour cards.</p>
+      <button id="btn-start">Start the tour</button>
+      <small>The camera is used only on this device. Sound on for the narration.</small>
+    </div>
+  </div>
+
+  <!-- HUD over the camera image -->
+  <div id="hud" hidden>
+    <div class="stops">
+      <span class="stop" data-i="0"><i class="dot sun"></i>Sun</span>
+      <span class="stop" data-i="1"><i class="dot earth"></i>Earth</span>
+      <span class="stop" data-i="2"><i class="dot mars"></i>Mars</span>
+    </div>
+    <div id="scan" class="scan">
+      <div class="frame"></div>
+      <p>Point the camera at a tour card</p>
+    </div>
+    <div id="panel" class="panel" hidden>
+      <div class="panel-head">
+        <span id="panel-stop"></span>
+        <b id="panel-title"></b>
+      </div>
+      <p id="panel-fact"></p>
+      <div class="panel-btns">
+        <button id="btn-audio">▶ Narration</button>
+        <button id="btn-fact">Next fact →</button>
+      </div>
+      <small id="panel-tip"></small>
+    </div>
+    <div id="toast" class="toast" hidden></div>
+  </div>
+
+  <a-scene id="scene"
+    mindar-image="imageTargetSrc: targets.mind; maxTrack: 1; autoStart: false; uiScanning: no; uiLoading: yes; filterMinCF: 0.0001; filterBeta: 0.001"
+    color-space="sRGB" renderer="colorManagement: true; antialias: true"
+    vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" loading-screen="enabled: false">
+
+    <a-assets timeout="20000">
+      <img id="tex-sun" src="assets/2k_sun.jpg" crossorigin="anonymous">
+      <img id="tex-earth" src="assets/2k_earth_daymap.jpg" crossorigin="anonymous">
+      <img id="tex-clouds" src="assets/2k_earth_clouds.jpg" crossorigin="anonymous">
+      <img id="tex-moon" src="assets/2k_moon.jpg" crossorigin="anonymous">
+      <img id="tex-mars" src="assets/2k_mars.jpg" crossorigin="anonymous">
+      <a-asset-item id="glb-mars" src="assets/mars.glb"></a-asset-item>
+      <a-asset-item id="glb-rover" src="assets/perseverance.glb"></a-asset-item>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse" raycaster="far: 10000; objects: .clickable"></a-camera>
+    <a-entity light="type: ambient; intensity: 0.9"></a-entity>
+    <a-entity light="type: directional; intensity: 1.6" position="-1 1.5 2"></a-entity>
+
+    <!-- ============ Stop 1: the Sun (marker 01) ============ -->
+    <a-entity id="t0" mindar-image-target="targetIndex: 0">
+      <a-entity position="0 0.1 0.25">
+        <!-- glow -->
+        <a-sphere radius="0.36" segments-width="32" segments-height="16"
+          material="shader: flat; color: #ffae3b; transparent: true; opacity: 0.22; depthWrite: false"
+          animation="property: scale; from: 0.95 0.95 0.95; to: 1.08 1.08 1.08; dir: alternate; loop: true; dur: 1800; easing: easeInOutSine"></a-sphere>
+        <!-- the Sun: tap it for a solar flare pulse -->
+        <a-sphere id="sun" class="clickable" radius="0.3" segments-width="48" segments-height="24"
+          material="shader: flat; src: #tex-sun"
+          animation="property: rotation; to: 0 360 0; loop: true; dur: 24000; easing: linear"
+          animation__flare="property: scale; from: 1 1 1; to: 1.25 1.25 1.25; dir: alternate; loop: 1; dur: 260; easing: easeOutQuad; startEvents: click"></a-sphere>
+        <!-- orbit ring with a small Earth going around -->
+        <a-torus radius="0.55" radius-tubular="0.003" segments-tubular="96" rotation="80 0 0" material="shader: flat; color: #ffffff; opacity: 0.6; transparent: true"></a-torus>
+        <a-entity rotation="80 0 0">
+          <a-entity animation="property: rotation; to: 0 0 360; loop: true; dur: 9000; easing: linear">
+            <a-sphere radius="0.035" position="0.55 0 0" material="src: #tex-earth"></a-sphere>
+          </a-entity>
+        </a-entity>
+      </a-entity>
+      <a-text value="THE SUN" align="center" width="2.2" color="#ffd27a" position="0 0.8 0.1"
+        animation="property: position; from: 0 0.8 0.1; to: 0 0.85 0.1; dir: alternate; loop: true; dur: 1500; easing: easeInOutSine"></a-text>
+      <a-plane class="clickable fact-plane" data-stop="0" width="0.95" height="0.22" position="0 -0.48 0.12" material="shader: flat; color: #0b0d12">
+        <a-text class="fact-text" value="" align="center" width="0.9" wrap-count="34" color="#ffffff" position="0 0 0.01"></a-text>
+      </a-plane>
+    </a-entity>
+
+    <!-- ============ Stop 2: the Earth (marker 02) ============ -->
+    <a-entity id="t1" mindar-image-target="targetIndex: 1">
+      <a-entity position="0 0.1 0.25">
+        <a-entity rotation="23.4 0 0">
+          <a-sphere id="earth" class="clickable" radius="0.25" segments-width="48" segments-height="24"
+            material="src: #tex-earth; roughness: 0.9"
+            animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear"></a-sphere>
+          <a-sphere id="clouds" radius="0.256" segments-width="48" segments-height="24"
+            material="src: #tex-clouds; transparent: true; opacity: 0.55; depthWrite: false; blending: additive"
+            animation="property: rotation; to: 0 360 0; loop: true; dur: 11000; easing: linear"></a-sphere>
+        </a-entity>
+        <!-- the Moon goes around the Earth; tap it for a Moon fact -->
+        <a-entity rotation="12 0 0">
+          <a-entity animation="property: rotation; to: 0 360 0; loop: true; dur: 12000; easing: linear">
+            <a-entity position="0.5 0 0">
+              <a-sphere radius="0.065" material="src: #tex-moon; roughness: 1"></a-sphere>
+              <a-sphere id="moon" class="clickable" radius="0.12" material="transparent: true; opacity: 0; depthWrite: false"></a-sphere>
+            </a-entity>
+          </a-entity>
+        </a-entity>
+      </a-entity>
+      <a-text value="THE EARTH" align="center" width="2.2" color="#9ad0ff" position="0 0.8 0.1"
+        animation="property: position; from: 0 0.8 0.1; to: 0 0.85 0.1; dir: alternate; loop: true; dur: 1500; easing: easeInOutSine"></a-text>
+      <a-plane class="clickable fact-plane" data-stop="1" width="0.95" height="0.22" position="0 -0.48 0.12" material="shader: flat; color: #0b0d12">
+        <a-text class="fact-text" value="" align="center" width="0.9" wrap-count="34" color="#ffffff" position="0 0 0.01"></a-text>
+      </a-plane>
+    </a-entity>
+
+    <!-- ============ Stop 3: Mars (marker 03) ============ -->
+    <a-entity id="t2" mindar-image-target="targetIndex: 2">
+      <a-entity position="0 0.22 0.2">
+        <a-entity id="mars" gltf-model="#glb-mars" fit-size="size: 0.5"
+          animation="property: rotation; to: 0 360 0; loop: true; dur: 20000; easing: linear"></a-entity>
+      </a-entity>
+      <!-- the rover on a patch of Martian ground; tap it to make it drive -->
+      <a-entity position="0 -0.3 0.1" rotation="25 0 0">
+        <a-circle radius="0.26" rotation="-90 0 0" material="src: #tex-mars; repeat: 0.5 0.5; roughness: 1"></a-circle>
+        <a-entity id="rover-drive"
+          animation__drive="property: position; from: -0.08 0 0; to: 0.08 0 0; dir: alternate; loop: 2; dur: 1400; easing: easeInOutSine; startEvents: drive">
+          <!-- invisible, larger touch area: a finger tap between the wheels still counts -->
+          <a-box id="rover-hit" class="clickable" width="0.34" height="0.24" depth="0.34" position="0 0.12 0"
+            material="transparent: true; opacity: 0; depthWrite: false"></a-box>
+          <a-entity id="rover" gltf-model="#glb-rover" fit-size="size: 0.3; ground: true"
+            rotation="0 -35 0"
+            animation="property: rotation; from: 0 -35 0; to: 0 325 0; loop: true; dur: 30000; easing: linear"></a-entity>
+        </a-entity>
+      </a-entity>
+      <a-text value="MARS" align="center" width="2.2" color="#ff9b7a" position="0 0.8 0.1"
+        animation="property: position; from: 0 0.8 0.1; to: 0 0.85 0.1; dir: alternate; loop: true; dur: 1500; easing: easeInOutSine"></a-text>
+      <a-plane class="clickable fact-plane" data-stop="2" width="0.95" height="0.22" position="0 -0.55 0.12" material="shader: flat; color: #0b0d12">
+        <a-text class="fact-text" value="" align="center" width="0.9" wrap-count="34" color="#ffffff" position="0 0 0.01"></a-text>
+      </a-plane>
+    </a-entity>
+  </a-scene>
+
+  <audio id="aud-0" src="assets/narration_sun.mp3" preload="auto"></audio>
+  <audio id="aud-1" src="assets/narration_earth.mp3" preload="auto"></audio>
+  <audio id="aud-2" src="assets/narration_mars.mp3" preload="auto"></audio>
+</body>
+</html>
